@@ -3,6 +3,12 @@
 Date: 2026-08-28
 Repo: `git@github.com:DrSmile444/notiflow-lab.git`, branch `main` (single commit `ab88bc9`, clean tree)
 
+## Status: done
+
+- PR1: https://github.com/DrSmile444/notiflow-lab/pull/1 (`nest-10-11` → `main`) — open, ready for review, not draft.
+- PR2: https://github.com/DrSmile444/notiflow-lab/pull/2 (`nest-11-12` → `nest-10-11`) — open, **draft**, intentionally held — do not merge yet.
+- Everything in "Decisions reached" and "Next steps" below happened as planned, with one significant deviation found during execution — see the new subsection under PR2 below.
+
 ## Goal
 
 Upgrade the `notiflow-lab` NestJS app from v10 to v12, done incrementally through v11, as two stacked PRs. Jest→Vitest migration and adding Swagger are explicitly **out of scope** for this task — planned for later, separately.
@@ -25,8 +31,11 @@ Upgrade the `notiflow-lab` NestJS app from v10 to v12, done incrementally throug
   - Bump `@nestjs/*` packages to `^12.x`.
   - Bump `typescript` to `^5.9.x`.
   - Same definition of done as PR1 (tests green + boots + smoke), but stays parked — do not merge.
-  - Reason for holding: NestJS 12.0.1 was published 2026-08-27 — one day before this session. Verified via npm registry + GitHub releases. Treat it as bleeding-edge; e.g. `@nestjs/terminus` (not used here, but indicative of ecosystem lag) doesn't yet declare v12 support. No urgency to actually ship v12 since this app doesn't use any v12-only features (ESM, Rspack, new CLI, etc.) — CommonJS apps keep working fine on v12 core packages regardless.
+  - Reason for holding: NestJS 12.0.1 was published 2026-08-27 — one day before this session. Verified via npm registry + GitHub releases. Treat it as bleeding-edge; e.g. `@nestjs/terminus` (not used here, but indicative of ecosystem lag) doesn't yet declare v12 support.
   - Opened as a **draft PR** on GitHub (visible, not ready for review) rather than left unopened.
+  - **What was actually found while preparing this branch (bigger than the "ecosystem is fresh" hand-wave above):**
+    1. `@nestjs/schematics@12` declares a peer dependency on `typescript >=6.0.0`. The latest `@typescript-eslint` (8.68.0) caps its own peer support at `typescript <6.0.0`. There is currently no TypeScript version that satisfies both — a genuine, unresolved conflict, not just staleness. Worked around with `typescript: ^5.9.3` (below the `@nestjs/schematics` want) plus `.npmrc` (`legacy-peer-deps=true`) to let `npm install` succeed anyway.
+    2. **NestJS 12's core packages (`@nestjs/common`, `@nestjs/testing`, etc.) are ESM-only.** `npm run build` succeeds and the built app boots and serves requests correctly (`node dist/main.js` — verified `GET /` and `GET /notifications` both return correctly), because Node's own `require(esm)` interop handles it. But **Jest cannot import these packages at all** under this project's current CommonJS/ts-jest setup — both `npm test` and `npm run test:e2e` fail immediately with `SyntaxError: Cannot use import statement outside a module`. This is not a flaky/fixable-in-five-minutes issue; it requires either the Jest→Vitest migration (already planned, separately, for later) or a nontrivial Jest ESM-interop setup. **Tests will stay red on `nest-11-12` until that migration lands** — this is expected, documented in the PR body, and is the concrete reason this PR must not be merged yet.
 
 ## Key research findings to rely on (already verified, don't re-derive)
 
